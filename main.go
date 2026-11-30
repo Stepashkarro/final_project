@@ -8,13 +8,25 @@ import (
 	"scheduler/pkg/server"
 )
 
+const defaultPort = "7540"
+
 func main() {
-	err := db.Init("scheduler.db")
+	dbFile := os.Getenv("TODO_DBFILE")
+	if dbFile == "" {
+		dbFile = "scheduler.db"
+	}
+
+	err := db.Init(dbFile)
 	if err != nil {
 		log.Fatalf("Ошибка инициализации БД: %v", err)
 	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			log.Printf("Ошибка закрытия БД: %v", err)
+		}
+	}()
 
-	port := "7540"
+	port := defaultPort
 	if envPort := os.Getenv("TODO_PORT"); envPort != "" {
 		port = envPort
 	}
@@ -23,6 +35,6 @@ func main() {
 
 	log.Printf("Запуск веб-сервера на порту %s...", port)
 	if err := srv.ListenAndServe(); err != nil {
-		log.Fatalf("Ошибка сервера: %v", err)
+		log.Printf("Ошибка сервера: %v", err)
 	}
 }

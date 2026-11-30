@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 const dateFormat = "20060102"
 
+// NextDate вычисляет следующую дату задачи на основе правила повторения.
 func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 	if repeat == "" {
 		return "", errors.New("empty repeat")
@@ -21,6 +23,8 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 	}
 
 	parts := strings.Split(repeat, " ")
+	nowMidnight, _ := time.Parse(dateFormat, now.Format(dateFormat))
+
 	switch parts[0] {
 	case "d":
 		if len(parts) != 2 {
@@ -30,7 +34,6 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 		if err != nil || days > 400 || days < 1 {
 			return "", errors.New("invalid interval")
 		}
-		nowMidnight, _ := time.Parse(dateFormat, now.Format(dateFormat))
 		for {
 			date = date.AddDate(0, 0, days)
 			if date.After(nowMidnight) {
@@ -41,7 +44,6 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 		if len(parts) != 1 {
 			return "", errors.New("invalid format")
 		}
-		nowMidnight, _ := time.Parse(dateFormat, now.Format(dateFormat))
 		for {
 			date = date.AddDate(1, 0, 0)
 			if date.After(nowMidnight) {
@@ -56,6 +58,11 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 }
 
 func nextDayHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	nowStr := r.FormValue("now")
 	now := time.Now()
 	if nowStr != "" {
@@ -76,5 +83,7 @@ func nextDayHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Write([]byte(nextDate))
+	if _, err := w.Write([]byte(nextDate)); err != nil {
+		log.Printf("Ошибка записи ответа: %v", err)
+	}
 }

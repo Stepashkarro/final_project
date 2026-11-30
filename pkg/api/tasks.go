@@ -2,8 +2,11 @@ package api
 
 import (
 	"net/http"
+
 	"scheduler/pkg/db"
 )
+
+const defaultTaskLimit = 50
 
 type TasksResp struct {
 	Tasks []*db.Task `json:"tasks"`
@@ -15,13 +18,13 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tasks, err := db.Tasks(50)
+	tasks, err := db.Tasks(defaultTaskLimit)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
-	writeJson(w, TasksResp{
+	writeJSON(w, http.StatusOK, TasksResp{
 		Tasks: tasks,
 	})
 }
